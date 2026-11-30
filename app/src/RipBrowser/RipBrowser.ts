@@ -22,6 +22,17 @@ const timeTZ = (str: string) => {
   return new Date(date.getTime() + diff);
 };
 
+// Add links to 'Rip "Name" from SERIES' / '"Name" by ARTIST' in description
+// ARTIST Exceptions for "von" (Ludwing von Beethoven), "&", "of", "-", "the"
+const extraLinksRegex = new RegExp(
+  /" (?:by|from) ([^ .,"]+(?: (?:von|ft\.|&|of|-|the|[A-Z0-9][^ .,"]*))*)/gm,
+);
+function getExtraDescriptionLinks(description: string) {
+  return description.replace(extraLinksRegex, (match, p1) => {
+    return match.replace(p1, `"${p1}"`);
+  });
+}
+
 const SEARCH_FILTERS = {
   "not-contains": (query: string, rip: Rip) =>
     !includes(rip.description, query) && !includes(rip.rawname, query),
@@ -417,12 +428,17 @@ export default class RipBrowser {
       let rawname = this.readStringUint8(view, nameTableOffset + nameOffset);
 
       let descriptionOffset = view.getUint32(pos + 15, true);
-      let description =
-        this.readStringUint16(
-          view,
-          descriptionTableOffset + descriptionOffset,
-        ) ||
-        "We don't have this rip in our database... yet. Contribute to the Wiki to add it!";
+      let description = this.readStringUint16(
+        view,
+        descriptionTableOffset + descriptionOffset,
+      );
+
+      if (description) {
+        description = getExtraDescriptionLinks(description);
+      } else {
+        description =
+          "We don't have this rip in our database... yet. Contribute to the Wiki to add it!";
+      }
 
       let duration = view.getUint16(durationTableOffset + i * 2, true);
       let postTime = dateOffset(
