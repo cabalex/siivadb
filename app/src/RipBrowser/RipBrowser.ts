@@ -29,7 +29,7 @@ const timeTZ = (str: string) => {
 // e.g. Rip "Song" by "The Artist"
 // HOWEVER, we want to match e.g. Rip "Song" by the Artist, so we need to match "the" in that case as well
 const extraLinksRegex = new RegExp(
-  /" (?:by|from) (?:the )?(?:the|([^ .,"]*(?: (?:von|ft\.|&|of|-|the|[A-Z0-9.'][^ .,"']*|''))*))/gm,
+  /" (?:by|from) (?:the )?(?:the|([^ .,"]+(?: (?:von|ft\.|&|of|-|the|[A-Z0-9.'][^ .,"']*|''))*))/gm,
 );
 function getExtraDescriptionLinks(description: string) {
   return (
