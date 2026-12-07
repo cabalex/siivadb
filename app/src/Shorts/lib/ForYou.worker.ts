@@ -1,8 +1,20 @@
 import type RipBrowser from "../../RipBrowser/RipBrowser";
 
-const termsRegex = new RegExp(/[^=]"(.+?)"|''(.+?)''|\[\[(.+?)\]\]/gm);
+const termsRegex = new RegExp(
+  /[^=]"([^' ].*?[^ '])"|''(.+?)''|\[\[(.+?)\]\]/gm,
+);
 
 type Balance = "balanced" | "random" | "top";
+
+// Don't detect these terms due to commonality
+// ("Meet the Flintstones" matching just makes you slog through them lol)
+const BANNED_TERMS = [
+  "Meet the Flintstones",
+  "Snow halation",
+  "advertised",
+  "mix name",
+  "Main Theme",
+];
 
 class RipList {
   ytids: string[] = [];
@@ -16,12 +28,15 @@ class RipList {
     ];
     if (rip.series) terms.push(rip.series);
     let matches = rip.description.matchAll(termsRegex);
+
     for (const match of matches) {
       if (match[1]) terms.push(match[1]);
       else if (match[2]) terms.push(match[2]);
       else if (match[3]) terms.push(match[3]);
     }
-    return [...new Set(terms)];
+    return [...new Set(terms.map((term) => term.split(" - ")).flat())].filter(
+      (term) => !BANNED_TERMS.includes(term),
+    );
   }
 
   constructor(rips: RipBrowser["rips"]) {

@@ -24,13 +24,26 @@ const timeTZ = (str: string) => {
 
 // Add links to 'Rip "Name" from SERIES' / '"Name" by ARTIST' in description
 // ARTIST Exceptions for "von" (Ludwing von Beethoven), "&", "of", "-", "the"
+//
+// Note: "the" is duplicated twice here for the case where the artist is already quoted,
+// e.g. Rip "Song" by "The Artist"
+// HOWEVER, we want to match e.g. Rip "Song" by the Artist, so we need to match "the" in that case as well
 const extraLinksRegex = new RegExp(
-  /" (?:by|from) ([^ .,"]+(?: (?:von|ft\.|&|of|-|the|[A-Z0-9][^ .,"]*))*)/gm,
+  /" (?:by|from) (?:the )?(?:the|([^ .,"]*(?: (?:von|ft\.|&|of|-|the|[A-Z0-9.'][^ .,"']*|''))*))/gm,
 );
 function getExtraDescriptionLinks(description: string) {
-  return description.replace(extraLinksRegex, (match, p1) => {
-    return match.replace(p1, `"${p1}"`);
-  });
+  return (
+    description
+      // TODO: overhaul
+      // This quote replacement should be in the database honestly, but as a temporary fix,
+      // replace all fancy quotes with normal quotes
+      // '' is actually italic, but due to quote nesting removal later on, this actually improves
+      // joke quality and detection
+      .replace(/[“”]|''/gm, '"')
+      .replace(extraLinksRegex, (match, p1) => {
+        return match.replace(p1, `"${p1}"`);
+      })
+  );
 }
 
 const SEARCH_FILTERS = {
